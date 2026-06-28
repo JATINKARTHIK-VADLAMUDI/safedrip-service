@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<body>
+
+<h2>🏥 ICU HOSPITAL SYSTEM</h2>
+
+<input id="user" placeholder="doctor1 / nurse1">
+<input id="pass" placeholder="password">
+<button onclick="login()">Login</button>
+
+<hr>
+
+<div id="doctorPanel" style="display:none;">
+  <h3>👨‍⚕️ Doctor Panel</h3>
+
+  <select id="nurse">
+    <option>nurse1</option>
+    <option>nurse2</option>
+  </select>
+
+  <br><br>
+
+  <input id="beds" placeholder="BED_01,BED_02">
+
+  <button onclick="assign()">Assign Beds</button>
+</div>
+
+<hr>
+
+<div id="controlPanel" style="display:none;">
+  <h3>👩‍⚕️ Control Panel</h3>
+
+  <select id="bed"></select>
+
+  <br><br>
+
+  <button onclick="send('ON')">ON</button>
+  <button onclick="send('OFF')">OFF</button>
+  <button onclick="send('AUTO')">AUTO</button>
+</div>
+
+<script>
+
+let user=null;
+let role=null;
+
+function login(){
+  fetch("https://safedrip-service-1.onrender.com/login",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({
+      user:document.getElementById("user").value,
+      pass:document.getElementById("pass").value
+    })
+  })
+  .then(r=>r.json())
+  .then(d=>{
+    if(d.success){
+      user=d.user;
+      role=d.role;
+
+      if(role==="doctor"){
+        document.getElementById("doctorPanel").style.display="block";
+      }
+
+      document.getElementById("controlPanel").style.display="block";
+
+      let bedSel=document.getElementById("bed");
+      bedSel.innerHTML="";
+
+      d.beds.forEach(b=>{
+        let opt=document.createElement("option");
+        opt.value=b;
+        opt.innerText=b;
+        bedSel.appendChild(opt);
+      });
+    }
+  });
+}
+
+function assign(){
+  fetch("https://safedrip-service-1.onrender.com/assign",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({
+      doctor:user,
+      nurse:document.getElementById("nurse").value,
+      beds:document.getElementById("beds").value.split(",")
+    })
+  });
+}
+
+function send(state){
+  fetch("https://safedrip-service-1.onrender.com/relay",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({
+      user,
+      bed:document.getElementById("bed").value,
+      state
+    })
+  });
+}
+
+</script>
+
+</body>
+</html>
